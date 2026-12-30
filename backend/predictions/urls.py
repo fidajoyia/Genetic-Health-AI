@@ -4,6 +4,7 @@ from .views import (
     PredictionHistoryView,
     PredictionExplainView,
     RagChatView,
+    AiChatView,
 )
 
 urlpatterns = [
@@ -11,4 +12,5 @@ urlpatterns = [
     path('history/', PredictionHistoryView.as_view(), name='prediction-history'),
     path('<int:pk>/explain/', PredictionExplainView.as_view(), name='prediction-explain'),
     path('rag-chat/', RagChatView.as_view(), name='rag-chat'),
+    path('ai-chat/', AiChatView.as_view(), name='ai-chat'),
 ]

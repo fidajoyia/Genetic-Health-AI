@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import "./KnowledgeAI.css";
+import API_BASE_URL from "../config";
 
 function KnowledgeAI() {
   const [messages, setMessages] = useState([
@@ -32,36 +33,17 @@ function KnowledgeAI() {
     setLoading(true);
 
     try {
-      const apiKey = import.meta.env.VITE_GEMINI_KEY;
-      if (!apiKey) throw new Error("VITE_GEMINI_KEY missing in frontend/.env");
+      // Gemini ab backend se call hota hai (API key server par rehti hai, browser mein nahi)
+      const response = await fetch(`${API_BASE_URL}/api/predictions/ai-chat/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query })
+      });
 
-      // FIXED FOR NEW 2026 KEYS - gemini-3.8-flash
-      const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1/models/gemini-3.8-flash:generateContent?key=${apiKey}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [
-              {
-                role: "user",
-                parts: [
-                  {
-                    text: `You are KnowledgeAI Assistant for GeneticHealthAI FYP. You are a real medical AI like ChatGPT. Answer ANY medical question: symptoms, genetics, biomarkers, genes. Be friendly, helpful, detailed. For genetic conditions give gene, biomarker, inheritance pattern. Always end with: Educational demo only - not medical advice.
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "AI server error");
 
-User: ${query}`
-                  }
-                ]
-              }
-            ]
-          })
-        }
-      );
-
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error?.message || "Gemini Error");
-
-      const botReply = data.candidates?.[0]?.content?.parts?.[0]?.text || "No response";
+      const botReply = data.answer || "No response";
       setMessages((prev) => [...prev, { sender: "bot", text: botReply }]);
 
     } catch (error) {

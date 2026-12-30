@@ -130,6 +130,44 @@ class PredictionExplainView(APIView):
         return Response(data, status=status.HTTP_200_OK)
 
 
+class AiChatView(APIView):
+    """KnowledgeAI: Gemini ko server se call karta hai taake API key browser mein na jaye."""
+    authentication_classes = []
+    permission_classes = []
+
+    PROMPT = ("You are KnowledgeAI Assistant for GeneticHealthAI FYP. You are a real medical AI like ChatGPT. "
+              "Answer ANY medical question: symptoms, genetics, biomarkers, genes. Be friendly, helpful, detailed. "
+              "For genetic conditions give gene, biomarker, inheritance pattern. "
+              "Always end with: Educational demo only - not medical advice.\n\nUser: ")
+
+    def post(self, request):
+        import os, requests
+        from django.conf import settings
+        query = str(request.data.get("query", "")).strip()[:4000]
+        if not query:
+            return Response({"error": "Please ask a question."}, status=status.HTTP_400_BAD_REQUEST)
+        key = settings.GEMINI_API_KEY
+        if not key:
+            return Response({"error": "GEMINI_API_KEY is not set on the server."}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+        model = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
+        try:
+            r = requests.post(
+                f"https://generativelanguage.googleapis.com/v1/models/{model}:generateContent",
+                params={"key": key}, timeout=60,
+                json={"contents": [{"role": "user", "parts": [{"text": self.PROMPT + query}]}]},
+            )
+            data = r.json()
+        except Exception as e:
+            return Response({"error": f"Gemini request failed: {e}"}, status=status.HTTP_502_BAD_GATEWAY)
+        if r.status_code != 200:
+            return Response({"error": data.get("error", {}).get("message", "Gemini Error")}, status=status.HTTP_502_BAD_GATEWAY)
+        try:
+            text = data["candidates"][0]["content"]["parts"][0]["text"]
+        except Exception:
+            text = "No response"
+        return Response({"answer": text}, status=status.HTTP_200_OK)
+
+
 class RagChatView(APIView):
     authentication_classes = []
     permission_classes = []
